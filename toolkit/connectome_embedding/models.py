@@ -511,6 +511,31 @@ def masked_loss(preds, target_mat, mask, loss_type):
     return ((elementwise * mask).sum(dtype=torch.float64) / mask.sum()).float()
 
 
+def split_connections_into_train_test(N, train_fraction, seed):
+    """
+    Random train/test split of all neuron pairs (i, j) with i != j.
+    Returns two N x N boolean masks that together cover every off-diagonal pair.
+    """
+    rng = np.random.default_rng(seed)
+    off_diagonal = ~np.eye(N, dtype=bool)
+    # each off-diagonal pair goes to training with probability train_fraction
+    in_train = rng.random((N, N)) < train_fraction
+    train_mask = off_diagonal & in_train
+    test_mask = off_diagonal & ~in_train
+    return train_mask, test_mask
+
+
+def poisson_log_likelihood(model, target_mat, mask):
+    """
+    Mean Poisson log-likelihood per neuron pair over the pairs in mask,
+    without the constant log(y!) term: mean of y * log(mu) - mu.
+    """
+    with torch.no_grad():
+        preds = model.pred_synapses()
+        mask = torch.as_tensor(mask)
+        return -masked_loss(preds, target_mat, mask, 'poisson').item()
+
+
 def train_model(model, target_mat,
                 loss_type='poisson', lr=0.01, steps=40000,
                 print_every=2000, reg_fn=None, train_mask=None, test_mask=None,
