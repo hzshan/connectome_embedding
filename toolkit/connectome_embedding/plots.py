@@ -39,14 +39,24 @@ def set_rc_params(for_slides=False):
         plt.rcParams['font.size'] = 8
         plt.rcParams['xtick.labelsize'] = 5
         plt.rcParams['ytick.labelsize'] = 5
-        plt.rcParams['axes.labelsize'] = 8
-        plt.rcParams['legend.fontsize'] = 8
+        plt.rcParams['axes.labelsize'] = 5
+        plt.rcParams['legend.fontsize'] = 5
+        plt.rcParams['axes.titlesize'] = 4
+        plt.rcParams['figure.titlesize'] = 4
         plt.rcParams['figure.dpi'] = 150
     # set font to arial
     plt.rcParams['font.family'] = 'Arial'
 
     # set svg font type to none (so text is editable in Illustrator)
     plt.rcParams['svg.fonttype'] = 'none'
+
+    # hide top and right spines by default (heatmap helpers re-enable them)
+    plt.rcParams['axes.spines.top'] = False
+    plt.rcParams['axes.spines.right'] = False
+
+    # make x and y ticks half the default length (idempotent)
+    for key in ('xtick.major.size', 'ytick.major.size', 'xtick.minor.size', 'ytick.minor.size'):
+        plt.rcParams[key] = plt.rcParamsDefault[key] / 2
 
 
 
@@ -247,6 +257,7 @@ def plot_J(J, data: data_utils.ConnectivityData,
         plt.imshow(J_subset, cmap='gray_r', interpolation='none', vmax=vmax)
     else:
         plt.imshow(np.log(1 + J_subset), cmap='gray_r', interpolation='none', vmax=vmax)
+    plt.gca().spines[['top', 'right']].set_visible(True)
 
     if type_borders:
         sum_till_now = 0
@@ -330,6 +341,7 @@ def plot_J_from_to_types(J,
         plt.imshow(J_subset, cmap='gray_r', interpolation='none', vmax=vmax, aspect='equal')
     else:
         plt.imshow(np.log(1 + J_subset), cmap='gray_r', interpolation='none', vmax=vmax, aspect='equal')
+    plt.gca().spines[['top', 'right']].set_visible(True)
 
     if type_borders:
         sum_rows = 0
@@ -384,6 +396,7 @@ def plot_J_between_types(J, data, typeA:str, typeB:str, log_J=False, combine=Fal
 
     def imshow(x):
         plt.imshow(x, cmap='gray_r', aspect='auto', interpolation='none')
+        plt.gca().spines[['top', 'right']].set_visible(True)
 
     if combine and log_J:
         plt.figure()
