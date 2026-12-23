@@ -2,7 +2,7 @@
 import numpy as np
 import matplotlib.pyplot as plt
 import torch
-from connectome_embedding import utils, models
+from connectome_embedding import utils, models, anatomy
 import pickle
 from connectome_embedding import plots
 
@@ -30,19 +30,25 @@ combined_inds = np.hstack((EPG_inds, PEN_left_inds, PEN_right_inds))
 N_per_type = np.array([
     len(arr) for arr in [EPG_inds, PEN_left_inds, PEN_right_inds]])
 
-embeddings = model.embeddings[combined_inds]
-_, _, V = torch.svd(embeddings)
-projected_all_embeddings = embeddings @ V
+# Sort each block (EPG, PEN left, PEN right) by anatomical PB glomerulus phase.
+# Left PB is numbered in mirror order relative to right PB (negate L angles),
+# and L/R EPG glomeruli are offset by half a wedge (~22.5 deg) in the EB, so
+# applying that offset interleaves them smoothly into 16 EB phases.
+labels = anatomy.anatomical_labels(data.neurons, pb_period=8)
+is_left = (labels['pb_side'] == 'L').values
+anat_angle = np.where(is_left, -labels['pb_angle_deg'].values - 22.5,
+                      labels['pb_angle_deg'].values) % 360
 
 sorted_inds = []
-
 for i in range(3):
     start_ind = int(N_per_type[:i].sum())
-    end_ind = int(N_per_type[:i+1].sum())
-
-    angle = np.arctan2(projected_all_embeddings[start_ind:end_ind, 1],
-                    projected_all_embeddings[start_ind:end_ind, 0])
-    sorted_inds += list(np.argsort(angle) + len(sorted_inds))
+    end_ind = int(N_per_type[:i + 1].sum())
+    sub = combined_inds[start_ind:end_ind]
+    # Break ties within each glomerulus by PB side, then cell type
+    order = np.lexsort((data.neurons['type'].values[sub],
+                        is_left[sub].astype(int),
+                        anat_angle[sub]))
+    sorted_inds += list(order + start_ind)
 sorted_inds = np.array(sorted_inds)
 
 np.random.seed(0)
@@ -91,18 +97,18 @@ plt.imshow(np.log(1 + sorted_J), cmap='gray_r', interpolation='none')
 plt.xticks([N_per_type[0] // 2,
             N_per_type[0] + N_per_type[1] // 2,
             N_per_type[0] + N_per_type[1] + N_per_type[2] // 2],
-           ['EPG', 'PEN\n(left)', 'PEN\n(right)'], fontsize=6)
+           ['EPG', 'PEN\n(left)', 'PEN\n(right)'])
 plt.yticks([N_per_type[0] // 2,
             N_per_type[0] + N_per_type[1] // 2,
             N_per_type[0] + N_per_type[1] + N_per_type[2] // 2],
-           ['EPG', 'PEN\n(left)', 'PEN\n(right)'], fontsize=6)
+           ['EPG', 'PEN\n(left)', 'PEN\n(right)'])
 plt.axhline(y=N_per_type[0] - 0.5, color='gray', lw=0.5)
 plt.axhline(y=N_per_type[0] + N_per_type[1] - 0.5, color='gray', lw=0.5)
 plt.axvline(x=N_per_type[0] - 0.5, color='gray', lw=0.5)
 plt.axvline(x=N_per_type[0] + N_per_type[1] - 0.5, color='gray', lw=0.5)
 
 cbar = plt.colorbar(ticks=[0, np.log(2), np.log(11), np.log(101)])
-cbar.ax.set_yticklabels(labels=[0, 1, 10, 100], fontsize=6)
+cbar.ax.set_yticklabels(labels=[0, 1, 10, 100])
 plt.tight_layout()
 plt.show()
-# plt.savefig('figures/epg_pen_fig1.svg')
+plt.savefig('figures/epg_pen_fig1.svg')
