@@ -10,7 +10,7 @@ labels with angles read off an embedding.
                       cut and direction of the circle and a winding factor
   score_groups        tau per cell type (and PB side) with a shuffled-label null
   mean_tau_per_type   tau per cell type, averaged over its PB sides and FB columns
-  type_groups         CX columnar / CX other / ring / TuBu / other, per cell type
+  type_groups         CX / ring / TuBu / other, per cell type
 """
 import re
 import numpy as np
@@ -31,7 +31,7 @@ CX_COLUMNAR_TYPES = ["EPG=", 'Delta7', 'PEG', 'EPGt', 'PEN', 'FC', 'PFL', 'PFN',
 # ring neurons (EB tangential neurons that synapse onto EPG) and the TuBu neurons
 # upstream of them; not columnar
 RING_AND_TUBU_TYPES = ['ER*', 'TuBu*']
-GROUPS = ['CX columnar', 'CX other', 'ring / TuBu', 'other']
+GROUPS = ['CX', 'ring / TuBu', 'other']
 
 
 # A single PB glomerulus: "_L4" or "_R7", followed by "_" or the end of the name.
@@ -254,14 +254,11 @@ def type_groups(types):
     """Group of each cell type (one of GROUPS), as a dict type -> group."""
     types = list(types)
     cx = types_matching(types, CX_TYPES)
-    cx_columnar = types_matching(types, CX_COLUMNAR_TYPES)
     ring_and_tubu = types_matching(types, RING_AND_TUBU_TYPES) - cx
     groups = {}
     for t in types:
-        if t in cx_columnar:
-            groups[t] = 'CX columnar'
-        elif t in cx:
-            groups[t] = 'CX other'
+        if t in cx:
+            groups[t] = 'CX'
         elif t in ring_and_tubu:
             groups[t] = 'ring / TuBu'
         else:

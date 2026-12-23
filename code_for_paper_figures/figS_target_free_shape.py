@@ -40,15 +40,16 @@ NULLS = 'whole_hemibrain_embedding_block_shuffled_seed*'
 RESULTS_DIR = 'results/type_geometry/'
 SCORE_FILES = ['homology', 'dimension']   # CSVs per embedding (score_type_geometry.py)
 
-GROUP_COLORS = {'CX columnar': 'goldenrod', 'CX other': 'tab:orange',
-                'ring / TuBu': 'tab:blue', 'other': 'gray'}
+GROUP_COLORS = {'CX': 'goldenrod', 'ring / TuBu': 'tab:blue', 'other': 'gray'}
 
 
 def type_table(name):
     """Longest H1 lifetime and intrinsic dimension per type for one embedding."""
     tables = [pd.read_csv(os.path.join(RESULTS_DIR, name, f'{score}.csv')) for score in SCORE_FILES]
-    return tables[0][['type', 'n_neurons', 'group', 'h1_1st']].merge(
+    out = tables[0][['type', 'n_neurons', 'group', 'h1_1st']].merge(
         tables[1][['type', 'gride_dim']], on='type')
+    out['group'] = out['group'].replace({'CX columnar': 'CX', 'CX other': 'CX'})
+    return out
 
 
 #%% Real and block-shuffled embeddings

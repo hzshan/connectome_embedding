@@ -39,6 +39,6 @@ def plot_circularity(table, colors=None, title=''):
 
 
 #%% Whole-hemibrain embedding; CX types in gold
-is_cx = hemibrain_table['group'].isin(['CX columnar', 'CX other'])
+is_cx = hemibrain_table['group'].isin(['CX', 'CX columnar', 'CX other'])
 plot_circularity(hemibrain_table, colors=np.where(is_cx, 'goldenrod', 'gray'),
                  title=f'Whole-hemibrain embedding ({HEMIBRAIN_EMBEDDING}); gold: CX types')
