@@ -116,7 +116,8 @@ def null_config(hp, shuffle_seed):
     null_hp['shuffle_within_blocks'] = True
     null_hp['shuffle_seed'] = shuffle_seed
     null_hp['seed'] = shuffle_seed
-    null_hp['save_filename'] = hp['save_filename'].replace(
+    subdir = 'CX_null/' if hp['save_filename'] == 'CX_embedding.pkl' else ''
+    null_hp['save_filename'] = subdir + hp['save_filename'].replace(
         '.pkl', f'_block_shuffled_seed{shuffle_seed}.pkl')
     return null_hp
 

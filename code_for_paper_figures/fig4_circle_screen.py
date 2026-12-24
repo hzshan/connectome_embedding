@@ -16,7 +16,7 @@ from connectome_embedding import plots
 plots.set_rc_params()
 
 # Per-type tables made by score_type_geometry.py
-RESULTS_DIR = 'results/type_geometry/'
+RESULTS_DIR = 'cached_embedding_analysis_results/type_geometry/'
 HEMIBRAIN_EMBEDDING = 'whole_hemibrain_embedding'
 
 hemibrain_table = pd.read_csv(os.path.join(RESULTS_DIR, HEMIBRAIN_EMBEDDING, 'circularity.csv'))

@@ -37,7 +37,7 @@ from connectome_embedding import plots
 EMBEDDING_DIR = 'embeddings/'
 REAL = 'whole_hemibrain_embedding'
 NULLS = 'whole_hemibrain_embedding_block_shuffled_seed*'
-RESULTS_DIR = 'results/type_geometry/'
+RESULTS_DIR = 'cached_embedding_analysis_results/type_geometry/'
 SCORE_FILES = ['homology', 'dimension']   # CSVs per embedding (score_type_geometry.py)
 
 GROUP_COLORS = {'CX': 'goldenrod', 'ring / TuBu': 'tab:blue', 'other': 'gray'}

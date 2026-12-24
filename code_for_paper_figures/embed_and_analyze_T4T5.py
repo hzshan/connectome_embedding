@@ -67,7 +67,7 @@ plots.set_rc_params()
 DATAPATH = os.path.expanduser('~/Dropbox/Data/data_maleCNS/')
 ANNOTATION_FILE = 'body-annotations-male-cns-v0.9-minconf-0.5.feather'
 WEIGHTS_FILE = 'connectome-weights-male-cns-v0.9-minconf-0.5.feather'
-EMBEDDING_DIR = 'embeddings/'   # the fitted embedding is saved here
+EMBEDDING_DIR = 'embeddings/optic_lobe_T4T5/'   # the fitted embedding is saved here
 
 SIDE = 'R'                 # optic lobe (somaSide of the T4 / T5 neurons)
 PATCH_RADIUS = 6        # None: all T4 / T5 of the optic lobe. A number R: keep T4 / T5

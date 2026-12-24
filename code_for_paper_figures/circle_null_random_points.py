@@ -31,7 +31,7 @@ CIRCLE_SEARCH = {'nseeds_to_try': 50, 'max_iter': 10}
 # Larger types reuse the MAX_N null in fig4_circle_screen.py.
 MAX_N = 149
 
-RESULTS_DIR = 'results/'
+RESULTS_DIR = 'cached_embedding_analysis_results/'
 SAVE_NAME = f'{RESULTS_DIR}circle_null_random_points_D{D}.pkl'
 
 results = {
