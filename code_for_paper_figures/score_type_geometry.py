@@ -40,7 +40,7 @@ EMBEDDING_DIR = 'embeddings/'
 RESULTS_DIR = 'cached_embedding_analysis_results/type_geometry/'
 NULL_SEEDS = list(range(20))
 EMBEDDINGS = (['whole_hemibrain_embedding.pkl']
-              + [f'whole_hemibrain_embedding_block_shuffled_seed{s}.pkl' for s in NULL_SEEDS])
+              + [f'whole_hemibrain_null/whole_hemibrain_embedding_block_shuffled_seed{s}.pkl' for s in NULL_SEEDS])
 
 MIN_NEURONS = 15     # score types with at least this many neurons
 

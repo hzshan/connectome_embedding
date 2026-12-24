@@ -127,7 +127,7 @@ malecns_brain = {
     'connectivity_saved': False,   # data.J is omitted from the pickle
     'onehot_types_saved': False,   # data.onehot_types, model.onehot_types omitted
     'load_if_exists': True,        # load existing pickle instead of raising
-    'save_filename': 'malecns_brain_D7_reg0.01_seed0.pkl',
+    'save_filename': 'maleCNS_embedding.pkl',
 }
 
 CONFIGS = {
@@ -154,7 +154,11 @@ def null_config(hp, shuffle_seed):
     null_hp['shuffle_within_blocks'] = True
     null_hp['shuffle_seed'] = shuffle_seed
     null_hp['seed'] = shuffle_seed
-    subdir = 'CX_null/' if hp['save_filename'] == 'CX_embedding.pkl' else ''
+    null_subdirs = {
+        'CX_embedding.pkl': 'CX_null/',
+        'whole_hemibrain_embedding.pkl': 'whole_hemibrain_null/',
+    }
+    subdir = null_subdirs.get(hp['save_filename'], '')
     null_hp['save_filename'] = subdir + hp['save_filename'].replace(
         '.pkl', f'_block_shuffled_seed{shuffle_seed}.pkl')
     return null_hp

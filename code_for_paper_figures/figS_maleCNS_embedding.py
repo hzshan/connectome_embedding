@@ -23,7 +23,7 @@ from connectome_embedding import plots, utils, data_utils
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
-EMBEDDING_NAME = 'embeddings/malecns_brain_D7_reg0.01_seed0.pkl'
+EMBEDDING_NAME = 'embeddings/maleCNS_embedding.pkl'
 DATAPATH = os.path.expanduser('~/Dropbox/Data/data_maleCNS/')
 WEIGHTS_FILE = 'connectome-weights-male-cns-v0.9-minconf-0.5.feather'
 
