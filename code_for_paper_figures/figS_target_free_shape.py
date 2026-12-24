@@ -34,6 +34,7 @@ from connectome_embedding import plots
 # ---------------------------------------------------------------------------
 # Settings
 # ---------------------------------------------------------------------------
+FIGURE_PATH = 'figures/'
 EMBEDDING_DIR = 'embeddings/'
 REAL = 'whole_hemibrain_embedding'
 NULLS = 'whole_hemibrain_embedding_block_shuffled_seed*'
@@ -103,7 +104,8 @@ axes[0].set_title(f'{len(real)} cell types with >= 15 neurons, each panel sorted
 axes[0].legend(handles=[plt.Line2D([], [], color=c, marker='o', ls='', ms=2, label=g)
                         for g, c in GROUP_COLORS.items()], fontsize=4, frameon=False)
 plt.tight_layout()
-
+os.makedirs(FIGURE_PATH, exist_ok=True)
+plt.savefig(os.path.join(FIGURE_PATH, 'figS_H1_lifetime_intrinsic_dim.svg'), bbox_inches='tight')
 #%% Plot: intrinsic dimension vs H1 lifetime
 fig, axes = plt.subplots(1, 2, figsize=(4, 2), dpi=300, sharex=True, sharey=True)
 for ax, table, title in [(axes[0], real, 'embedding'), (axes[1], null, 'block-shuffled')]:

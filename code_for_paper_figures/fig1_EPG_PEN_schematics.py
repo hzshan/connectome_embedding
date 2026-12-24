@@ -1,4 +1,5 @@
 #%%
+import os
 import numpy as np
 import matplotlib.pyplot as plt
 import torch
@@ -8,6 +9,7 @@ from connectome_embedding import plots
 
 plots.set_rc_params()
 
+FIGURE_PATH = 'figures/'
 embedding_name = 'embeddings/legacy/' + \
 'embedding_AllCX_D5_LRsplit_woDelta7_031225.pkl'
 # embedding_name = 'embeddings/legacy/embedding_AllCX_D5_noLRsplit_030625.pkl'
@@ -111,4 +113,5 @@ cbar = plt.colorbar(ticks=[0, np.log(2), np.log(11), np.log(101)])
 cbar.ax.set_yticklabels(labels=[0, 1, 10, 100])
 plt.tight_layout()
 plt.show()
-plt.savefig('figures/epg_pen_fig1.svg')
+os.makedirs(FIGURE_PATH, exist_ok=True)
+plt.savefig(os.path.join(FIGURE_PATH, 'epg_pen_fig1.svg'))
