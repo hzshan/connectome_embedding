@@ -1,9 +1,12 @@
 """
-Settings of the embeddings learned by code_for_paper_figures/embed_hemibrain.py
-(hemibrain) and code_for_paper_figures/embed_flywire_cave.py (FlyWire).
+Settings of the embeddings learned by code_for_paper_figures/embed_connectome.py
+(and the legacy per-dataset embed_hemibrain.py / embed_flywire_cave.py /
+embed_malecns_brain.py scripts).
 
 Each config is a dict of hyperparameters; get_config(name) returns a copy of one.
-Configs:
+The 'source' key selects the data loader: 'hemibrain', 'flywire_cave', or 'malecns'.
+
+Hemibrain:
     'central_complex'          all CX types, no L/R split
     'central_complex_LR_split' all CX types split into L/R, except Delta7
     'whole_hemibrain'          every typed neuron in types with >= 10 neurons
@@ -14,15 +17,19 @@ Configs:
                                pair of cell types (data_utils.shuffle_within_blocks):
                                type-to-type structure is kept, structure among the
                                neurons of a type is destroyed.
-FlyWire (embed_flywire_cave.py):
+FlyWire:
     'flywire_central_complex'          same CX types and settings as 'central_complex'
     'flywire_central_complex_LR_split' same split and settings as
                                        'central_complex_LR_split'
+maleCNS:
+    'malecns_brain'            all traced, typed brain neurons (no VNC) in types with
+                               >= 10 neurons, trained with sparse pair sampling
 """
 import copy
 
 # Reproduces Learned_embeddings/embedding_AllCX_D5_09232025.pkl
 central_complex = {
+    'source': 'hemibrain',
     'types_wanted': ["EPG=", 'Delta7', 'PEG', 'EPGt', 'PEN', 'FC', 'PFL', 'PFN',
                      'FB', 'hDelta', 'vDelta', 'FR*', 'EL', 'FS', 'PFG',
                      'PFR', 'IbSpsP'],  # '=' means exact match, '*' means wildcard match
@@ -73,8 +80,8 @@ visual_projection['save_filename'] = 'visual_projection_embedding.pkl'
 # FlyWire central complex: same types and settings as 'central_complex', with cell
 # types from FlyWire's hemibrain_type annotation.
 flywire_central_complex = copy.deepcopy(central_complex)
-del flywire_central_complex['shuffle_within_blocks']
 flywire_central_complex.update({
+    'source': 'flywire_cave',
     'neuron_class': 'CX',             # FlyWire cell class the neurons are taken from
     'type_key': 'hemibrain_type',     # annotation column used as the cell type
     'min_syn_per_connection': 1,      # drop neuron pairs connected by fewer synapses
@@ -93,6 +100,36 @@ flywire_central_complex_LR_split['fit_rotations'] = True
 flywire_central_complex_LR_split['embedding_regularizer'] = 1.0
 flywire_central_complex_LR_split['save_filename'] = 'flywire_CX_LRsplit_embedding.pkl'
 
+# maleCNS brain (central brain and optic lobes, no VNC): ~116k neurons in 846 types
+# (v0.9, minconf 0.5). Uses sparse connectivity and neuron-pair sampling.
+MALECNS_BRAIN_SUPERCLASSES = [
+    'cb_intrinsic', 'cb_sensory', 'cb_motor', 'cb_efferent', 'endocrine',
+    'descending_neuron', 'visual_projection', 'visual_projection_tbc',
+    'visual_centrifugal', 'ol_intrinsic', 'ol_sensory',
+]
+malecns_brain = {
+    'source': 'malecns',
+    'dataset': 'maleCNS v0.9 minconf 0.5',
+    'superclasses': MALECNS_BRAIN_SUPERCLASSES,
+    'min_num_per_type': 10,
+    'embedding_dim': 7,
+    'wrapper_fn': 'softplus',
+    'embedding_regularizer': 0.01,
+    'lr': 0.05,
+    'lr_end': 0.005,
+    'steps': 20000,
+    'print_every': 1000,
+    'loss_type': 'poisson',
+    'fit_rotations': False,
+    'pairs_per_step': (1_000_000, 1_000_000),
+    'seed': 0,
+    'shuffle_within_blocks': False,
+    'connectivity_saved': False,   # data.J is omitted from the pickle
+    'onehot_types_saved': False,   # data.onehot_types, model.onehot_types omitted
+    'load_if_exists': True,        # load existing pickle instead of raising
+    'save_filename': 'malecns_brain_D7_reg0.01_seed0.pkl',
+}
+
 CONFIGS = {
     'central_complex': central_complex,
     'central_complex_LR_split': central_complex_LR_split,
@@ -100,6 +137,7 @@ CONFIGS = {
     'visual_projection': visual_projection,
     'flywire_central_complex': flywire_central_complex,
     'flywire_central_complex_LR_split': flywire_central_complex_LR_split,
+    'malecns_brain': malecns_brain,
 }
 
 # null model name -> the config it shuffles
