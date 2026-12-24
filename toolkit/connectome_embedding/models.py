@@ -536,10 +536,62 @@ def poisson_log_likelihood(model, target_mat, mask):
         return -masked_loss(preds, target_mat, mask, 'poisson').item()
 
 
+class ConvergenceChecker:
+    """
+    Windowed relative-improvement early-stopping check.
+
+    Every check_window calls to update(), compares the mean objective over the
+    latest window to the preceding window. Flags convergence after patience
+    consecutive checks where (prev_mean - curr_mean) / max(|prev_mean|, 1e-12) < tol.
+    """
+
+    def __init__(self, tol, check_window=1000, patience=3):
+        if check_window <= 0 or patience <= 0:
+            raise ValueError('check_window and patience must be positive when tol is set')
+        self.tol = tol
+        self.check_window = check_window
+        self.patience = patience
+        self.no_improve = 0
+        self.converged = False
+        self._step = 0
+        self._curr_sum = 0.0
+        self._prev_mean = None
+
+    def update(self, value, lr=None):
+        """Record one step's objective value. Returns True when converged."""
+        self._step += 1
+        self._curr_sum += value
+        if self._step % self.check_window != 0:
+            return False
+
+        curr_mean = self._curr_sum / self.check_window
+        self._curr_sum = 0.0
+        if self._prev_mean is None:
+            self._prev_mean = curr_mean
+            return False
+
+        rel_imp = (self._prev_mean - curr_mean) / max(abs(self._prev_mean), 1e-12)
+        self._prev_mean = curr_mean
+        if rel_imp < self.tol:
+            self.no_improve += 1
+        else:
+            self.no_improve = 0
+
+        if self.no_improve >= self.patience:
+            self.converged = True
+            lr_str = '' if lr is None else f', lr={lr:.2e}'
+            print(f'Converged at step {self._step} '
+                  f'(rel_imp={rel_imp:.2e} < tol={self.tol:.2e} for {self.patience} checks, '
+                  f'mean_obj={curr_mean:.6f}{lr_str})')
+            return True
+        return False
+
+
 def train_model(model, target_mat,
                 loss_type='poisson', lr=0.01, steps=40000,
                 print_every=2000, reg_fn=None, train_mask=None, test_mask=None,
-                compile=True, pairs_per_step=None, pair_seed=0, lr_end=None):
+                compile=True, pairs_per_step=None, pair_seed=0, lr_end=None,
+                tol=None, check_window=1000, patience=3):
     """
     Train an embedding model to fit the connectivity matrix with Adam.
 
@@ -568,9 +620,19 @@ def train_model(model, target_mat,
     lr_end: None for a constant learning rate. Otherwise the learning rate decays
         exponentially from lr at the first step to lr_end at the last, which
         lets the noisy steps of pair sampling settle.
+    tol: optional relative improvement threshold for early stopping (None
+        disables convergence checking). Every check_window steps, the mean
+        total objective (loss + reg_fn) over the latest window is compared to
+        the preceding window; training stops after patience consecutive
+        checks where (prev_mean - curr_mean) / abs(prev_mean) < tol.
+        Note: with aggressive lr_end decay, loss can plateau due to tiny lr
+        rather than true convergence, so prefer lr_end=None or a mild decay.
+    check_window: number of steps per averaging window for convergence checks.
+    patience: number of consecutive non-improving checks before stopping.
 
     Returns: losses (training loss without reg_fn, per step),
     norms of the embeddings per step, and an array of zeros (unused).
+    Trimmed to the number of steps actually run if early stopping triggers.
     """
     _N = target_mat.shape[0]
 
@@ -628,7 +690,9 @@ def train_model(model, target_mat,
     losses = np.zeros(steps)
     embedding_norms = np.zeros(steps)
     rotation_norms = np.zeros(steps)
+    checker = None if tol is None else ConvergenceChecker(tol, check_window, patience)
 
+    steps_run = steps
     for i in tqdm.trange(steps):
         optim.zero_grad()
         tot_loss, loss, preds = loss_fn()
@@ -659,4 +723,11 @@ def train_model(model, target_mat,
                         test_loss = masked_loss(preds, target_mat, test_mask, loss_type)
                 print(f'test loss: {test_loss:.4f}')
 
-    return losses, embedding_norms, rotation_norms
+        if checker is not None and checker.update(tot_loss.item(), lr=optim.param_groups[0]['lr']):
+            steps_run = i + 1
+            break
+
+    if checker is not None and not checker.converged:
+        print(f'Reached max steps ({steps}) without converging (tol={tol:.2e})')
+
+    return losses[:steps_run], embedding_norms[:steps_run], rotation_norms[:steps_run]
